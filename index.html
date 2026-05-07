@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mark Beaumont — V6 Cartographic</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --paper:#F1ECE0;--ink:#0E1A24;--sea:#0E3A5C;--coral:#D8542A;--ochre:#C8923D;--pale:#E5DFC8;--mid:#7A7165;
+  --d:'Spectral',serif;--s:'Space Grotesk',sans-serif;--m:'Space Mono',monospace;
+}
+html{scroll-behavior:smooth;}
+body{font-family:var(--s);background:var(--paper);color:var(--ink);font-size:15px;line-height:1.6;overflow-x:hidden;
+  background-image:
+    linear-gradient(rgba(14,58,92,.04) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(14,58,92,.04) 1px,transparent 1px);
+  background-size:48px 48px;
+}
+img{display:block;max-width:100%;}
+
+/* compass nav */
+.nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;justify-content:space-between;align-items:center;padding:18px clamp(20px,4vw,52px);font-family:var(--m);font-size:11px;letter-spacing:.12em;background:linear-gradient(var(--paper),rgba(241,236,224,.7) 70%,transparent);}
+.nav .brand{display:flex;align-items:center;gap:12px;}
+.nav .brand b{font-family:var(--d);font-style:italic;font-weight:400;font-size:18px;letter-spacing:0;text-transform:none;}
+.nav .compass{width:24px;height:24px;border:1.5px solid var(--ink);border-radius:50%;position:relative;animation:rot 60s linear infinite;}
+.nav .compass::before{content:'';position:absolute;top:-2px;left:50%;width:2px;height:8px;background:var(--coral);transform:translateX(-50%);}
+.nav .compass::after{content:'N';position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-size:9px;letter-spacing:.1em;font-weight:700;color:var(--coral);}
+@keyframes rot{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+.nav .links{display:flex;gap:18px;}
+.nav .links a{color:var(--ink);text-decoration:none;opacity:.65;transition:opacity .25s;}
+.nav .links a:hover{opacity:1;}
+@media(max-width:760px){.nav .links{display:none;}}
+.nav .coords{color:var(--mid);}
+
+/* coordinate ticker rail (left edge) */
+.rail{position:fixed;left:0;top:0;bottom:0;width:34px;border-right:1px solid rgba(14,26,36,.12);background:rgba(229,223,200,.4);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:80px 0 24px;font-family:var(--m);font-size:9px;color:var(--mid);letter-spacing:.1em;z-index:40;writing-mode:vertical-rl;transform:rotate(180deg);}
+.rail span{transform:rotate(0deg);}
+@media(max-width:760px){.rail{display:none;}}
+
+main{padding-left:34px;}
+@media(max-width:760px){main{padding-left:0;}}
+
+/* ============= HERO ============= */
+#hero{min-height:100vh;display:flex;flex-direction:column;justify-content:flex-end;padding:140px clamp(20px,4vw,52px) 60px;position:relative;overflow:hidden;}
+
+/* world map SVG container */
+.map-bg{position:absolute;inset:0;opacity:.45;pointer-events:none;}
+.map-bg svg{position:absolute;width:120%;height:100%;left:-10%;top:0;}
+
+.h-coords{font-family:var(--m);font-size:11px;letter-spacing:.18em;color:var(--coral);margin-bottom:24px;display:inline-flex;align-items:center;gap:14px;}
+.h-coords::before{content:'◉';font-size:16px;color:var(--coral);}
+.h-name{font-family:var(--d);font-weight:300;font-size:clamp(72px,14vw,220px);line-height:.88;letter-spacing:-.03em;}
+.h-name em{font-style:italic;font-weight:300;color:var(--sea);}
+.h-tag{margin-top:18px;font-family:var(--d);font-style:italic;font-weight:300;font-size:clamp(20px,2vw,26px);color:#3a342c;max-width:38ch;line-height:1.4;}
+
+.h-meta{margin-top:48px;display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:rgba(14,26,36,.15);border:1px solid rgba(14,26,36,.15);max-width:920px;}
+@media(max-width:680px){.h-meta{grid-template-columns:1fr 1fr;}}
+.h-meta div{background:var(--paper);padding:14px 18px;}
+.h-meta b{font-family:var(--m);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--mid);font-weight:400;display:block;margin-bottom:6px;}
+.h-meta span{font-family:var(--d);font-style:italic;font-size:18px;letter-spacing:-.005em;color:var(--ink);}
+
+/* Pin labels on map (decorative on hero) */
+.pin{position:absolute;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:var(--m);font-size:9.5px;letter-spacing:.16em;color:var(--ink);}
+.pin .dot{width:10px;height:10px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px rgba(216,84,42,.18);animation:ping 2.4s ease-out infinite;}
+.pin.s .dot{background:var(--sea);box-shadow:0 0 0 4px rgba(14,58,92,.16);animation-delay:-1.2s;}
+.pin.o .dot{background:var(--ochre);box-shadow:0 0 0 4px rgba(200,146,61,.16);animation-delay:-.6s;}
+@keyframes ping{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.15);opacity:.8;}}
+.pin .lbl{background:var(--paper);padding:3px 7px;border:1px solid rgba(0,0,0,.15);font-weight:700;text-transform:uppercase;}
+.p1{top:24%;left:18%;}
+.p2{top:34%;left:48%;}
+.p3{top:46%;left:78%;}
+.p4{top:78%;left:8%;}
+@media(max-width:760px){.pin{display:none;}}
+
+/* ============= CHAPTER LAYOUT ============= */
+section.ch{padding:clamp(64px,8vw,120px) clamp(20px,4vw,52px);position:relative;border-top:1px solid rgba(14,26,36,.15);}
+.ch-grid{max-width:1320px;margin:0 auto;display:grid;grid-template-columns:240px 1fr;gap:48px;align-items:flex-start;}
+@media(max-width:760px){.ch-grid{grid-template-columns:1fr;gap:18px;}}
+.ch-tag{position:sticky;top:80px;}
+.ch-tag .lat{font-family:var(--m);font-size:10px;letter-spacing:.18em;color:var(--mid);}
+.ch-tag b{display:block;font-family:var(--d);font-style:italic;font-weight:400;font-size:24px;color:var(--sea);margin:6px 0 10px;letter-spacing:-.005em;}
+.ch-tag p{font-size:12.5px;line-height:1.55;color:var(--mid);max-width:24ch;}
+
+.ch-h{font-family:var(--d);font-weight:300;font-size:clamp(40px,6vw,84px);line-height:.96;letter-spacing:-.02em;}
+.ch-h em{font-style:italic;color:var(--coral);}
+
+/* ============= ABOUT ============= */
+.ab-body{margin-top:24px;font-family:var(--d);font-weight:300;font-size:clamp(17px,1.4vw,20px);line-height:1.65;color:#2a2419;max-width:62ch;}
+.ab-body p+p{margin-top:14px;}
+.ab-body b.k{background:linear-gradient(transparent 60%,rgba(216,84,42,.25) 60%);font-weight:300;}
+.ab-stats{margin-top:44px;display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:rgba(14,26,36,.15);border:1px solid rgba(14,26,36,.15);}
+@media(max-width:680px){.ab-stats{grid-template-columns:1fr 1fr;}}
+.ab-stats .st{background:var(--paper);padding:22px 18px;position:relative;}
+.ab-stats .st b{font-family:var(--d);font-weight:300;font-size:clamp(36px,4.5vw,56px);letter-spacing:-.02em;line-height:1;display:block;color:var(--sea);}
+.ab-stats .st span{font-family:var(--m);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--mid);margin-top:10px;display:block;}
+.ab-stats .st::before{content:'+';position:absolute;top:8px;right:10px;font-family:var(--m);font-size:11px;color:var(--coral);}
+
+/* ============= TWO LIVES ============= */
+.tl-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;}
+@media(max-width:760px){.tl-grid{grid-template-columns:1fr;}}
+.tl-card{border:1px solid rgba(14,26,36,.18);background:var(--paper);padding:32px 28px;position:relative;}
+.tl-card::before{content:'';position:absolute;top:-1px;left:-1px;right:-1px;height:6px;background:var(--coral);}
+.tl-card.right::before{background:var(--sea);}
+.tl-coord{font-family:var(--m);font-size:10px;letter-spacing:.18em;color:var(--mid);margin-bottom:14px;}
+.tl-h{font-family:var(--d);font-weight:300;font-size:clamp(26px,3.2vw,38px);line-height:1.05;letter-spacing:-.015em;}
+.tl-h em{font-style:italic;color:var(--coral);}
+.tl-card.right .tl-h em{color:var(--sea);}
+.tl-list{margin-top:20px;list-style:none;}
+.tl-list li{padding:13px 0;border-bottom:1px dashed rgba(14,26,36,.18);display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:baseline;font-family:var(--d);font-weight:400;font-size:17px;font-style:italic;}
+.tl-list li:last-child{border-bottom:none;}
+.tl-list li b{font-family:var(--m);font-weight:400;font-size:10px;color:var(--mid);font-style:normal;letter-spacing:.16em;}
+.tl-list li span{font-family:var(--m);font-size:9.5px;color:var(--mid);font-style:normal;letter-spacing:.14em;}
+
+/* ============= RECORD — route map ============= */
+#record{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+#record .ch-tag .lat{color:#7a8390;}
+#record .ch-tag b{color:#D4B896;}
+#record .ch-tag p{color:#7a8390;}
+.rec-h{font-family:var(--d);font-weight:300;font-size:clamp(48px,8vw,140px);line-height:.92;letter-spacing:-.025em;color:var(--paper);}
+.rec-h em{font-style:italic;color:#D4B896;}
+.rec-line{margin-top:14px;font-family:var(--m);font-size:11px;letter-spacing:.18em;color:#7a8390;display:flex;flex-wrap:wrap;gap:24px;}
+.rec-line b{color:#D4B896;}
+
+/* world route SVG */
+.route{margin-top:36px;border:1px solid #1f3140;background:#0a141d;padding:24px;position:relative;overflow:hidden;}
+.route svg{width:100%;height:auto;display:block;}
+.route .legend{position:absolute;top:14px;right:18px;font-family:var(--m);font-size:9.5px;letter-spacing:.18em;color:#7a8390;display:flex;gap:14px;align-items:center;}
+.route .legend i{width:8px;height:8px;background:#D4B896;display:inline-block;margin-right:6px;border-radius:50%;}
+.route .legend i.r{background:var(--coral);}
+
+.rec-stats{margin-top:24px;display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#1f3140;border:1px solid #1f3140;}
+@media(max-width:680px){.rec-stats{grid-template-columns:1fr 1fr;}}
+.rec-stats .st{background:var(--ink);padding:22px 18px;}
+.rec-stats .st b{font-family:var(--d);font-weight:300;font-size:clamp(40px,5.5vw,80px);letter-spacing:-.02em;line-height:1;display:block;color:#D4B896;}
+.rec-stats .st span{font-family:var(--m);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#7a8390;margin-top:10px;display:block;}
+
+/* ============= SPEAKING ============= */
+.sp-feat{aspect-ratio:21/8;overflow:hidden;background:var(--pale);margin-bottom:36px;border:1px solid rgba(14,26,36,.15);position:relative;}
+.sp-feat img{width:100%;height:100%;object-fit:cover;object-position:center 38%;filter:saturate(.9) contrast(1.04);}
+.sp-feat::after{content:'56.4907° N · 4.2026° W · INVERNESS · 2025';position:absolute;bottom:14px;left:14px;font-family:var(--m);font-size:9.5px;letter-spacing:.16em;color:#fff;background:rgba(0,0,0,.55);padding:6px 10px;}
+.sp-list{border-top:1px solid rgba(14,26,36,.18);}
+.sp-row{display:grid;grid-template-columns:80px 80px 1fr 1.4fr 40px;gap:18px;align-items:baseline;padding:22px 0;border-bottom:1px solid rgba(14,26,36,.18);text-decoration:none;color:inherit;cursor:pointer;transition:padding-left .35s,background .35s;}
+.sp-row:hover{padding-left:14px;background:rgba(216,84,42,.04);}
+.sp-row:hover .sp-name{color:var(--coral);}
+@media(max-width:760px){.sp-row{grid-template-columns:60px 1fr 24px;gap:12px;}.sp-row .sp-coord,.sp-row .sp-desc{display:none;}}
+.sp-num{font-family:var(--d);font-style:italic;font-weight:300;font-size:32px;color:var(--mid);line-height:1;}
+.sp-coord{font-family:var(--m);font-size:9.5px;letter-spacing:.14em;color:var(--mid);}
+.sp-name{font-family:var(--d);font-weight:300;font-size:clamp(22px,2.6vw,32px);line-height:1.1;letter-spacing:-.012em;transition:color .35s;}
+.sp-name em{font-style:italic;}
+.sp-desc{font-size:13.5px;line-height:1.55;color:#5a544c;}
+.sp-arr{text-align:right;font-family:var(--d);font-style:italic;font-size:22px;color:var(--mid);}
+
+.trust{margin-top:48px;padding:18px 24px;border:1px solid rgba(14,26,36,.18);background:var(--pale);display:grid;grid-template-columns:140px 1fr;gap:24px;align-items:baseline;}
+@media(max-width:680px){.trust{grid-template-columns:1fr;gap:8px;}}
+.trust b{font-family:var(--m);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--mid);font-weight:400;}
+.trust span{font-family:var(--d);font-style:italic;font-weight:300;font-size:clamp(18px,2vw,22px);}
+.trust span i{font-style:normal;color:var(--coral);margin:0 10px;}
+
+/* ============= TESTIMONIALS ============= */
+.tt-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:rgba(14,26,36,.15);border:1px solid rgba(14,26,36,.15);}
+@media(max-width:760px){.tt-grid{grid-template-columns:1fr;}}
+.tt-card{background:var(--paper);padding:32px 28px;display:flex;flex-direction:column;justify-content:space-between;min-height:240px;position:relative;}
+.tt-card .pinmark{font-family:var(--m);font-size:9.5px;letter-spacing:.18em;color:var(--coral);margin-bottom:14px;}
+.tt-card .q{font-family:var(--d);font-weight:300;font-style:italic;font-size:clamp(17px,1.7vw,21px);line-height:1.45;color:var(--ink);}
+.tt-card .a{margin-top:20px;font-family:var(--m);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--mid);border-top:1px dashed rgba(14,26,36,.2);padding-top:12px;}
+
+/* ============= PODCAST ============= */
+.pd-l{display:grid;grid-template-columns:1.3fr 1fr;gap:48px;align-items:flex-start;}
+@media(max-width:880px){.pd-l{grid-template-columns:1fr;}}
+.pd-body{font-family:var(--d);font-weight:300;font-style:italic;font-size:clamp(18px,1.6vw,22px);line-height:1.5;max-width:42ch;color:#2a2419;}
+.pd-pl{margin-top:24px;display:flex;gap:0;}
+.pd-pl a{padding:10px 16px;border:1px solid rgba(14,26,36,.2);font-family:var(--m);font-size:11px;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;color:var(--ink);transition:background .25s,color .25s;}
+.pd-pl a+a{border-left:none;}
+.pd-pl a:hover{background:var(--ink);color:var(--paper);}
+.pd-eps{margin-top:28px;border-top:1px solid rgba(14,26,36,.18);}
+.pd-ep{display:grid;grid-template-columns:60px 1fr 70px 24px;gap:18px;align-items:baseline;padding:18px 0;border-bottom:1px solid rgba(14,26,36,.18);text-decoration:none;color:inherit;transition:padding-left .3s;}
+.pd-ep:hover{padding-left:12px;background:rgba(14,58,92,.03);}
+.pd-ep:hover .pd-t{color:var(--sea);}
+.pd-ep .pd-n{font-family:var(--m);font-size:10px;letter-spacing:.14em;color:var(--mid);}
+.pd-ep .pd-t{font-family:var(--d);font-weight:300;font-size:18px;line-height:1.3;letter-spacing:-.005em;transition:color .3s;}
+.pd-ep .pd-m{font-family:var(--m);font-size:10.5px;color:var(--mid);text-align:right;letter-spacing:.1em;}
+.pd-ep .pd-a{font-family:var(--d);font-style:italic;font-size:18px;color:var(--mid);text-align:right;}
+.pd-art{display:flex;flex-direction:column;gap:14px;}
+.pd-art figure{position:relative;border:1px solid rgba(14,26,36,.18);overflow:hidden;}
+.pd-art figure img{width:100%;display:block;filter:saturate(.9);}
+.pd-art figcaption{position:absolute;top:10px;left:10px;font-family:var(--m);font-size:9px;letter-spacing:.16em;color:#fff;background:rgba(0,0,0,.55);padding:5px 8px;text-transform:uppercase;}
+
+/* ============= HOW ============= */
+#how{background:var(--pale);border-color:rgba(14,26,36,.15);}
+.how-h{font-family:var(--d);font-weight:300;font-size:clamp(40px,6vw,84px);line-height:.96;letter-spacing:-.02em;}
+.how-h em{font-style:italic;color:var(--sea);}
+.how-l{margin-top:32px;position:relative;}
+.how-l::before{content:'';position:absolute;left:24px;top:24px;bottom:24px;width:1.5px;background:repeating-linear-gradient(to bottom,var(--coral) 0 6px,transparent 6px 14px);}
+@media(max-width:600px){.how-l::before{left:14px;}}
+.how-step{position:relative;padding:24px 0 24px 64px;border-bottom:1px dashed rgba(14,26,36,.18);}
+.how-step:last-child{border-bottom:none;}
+@media(max-width:600px){.how-step{padding-left:40px;}}
+.how-pin{position:absolute;left:14px;top:30px;width:22px;height:22px;border-radius:50% 50% 50% 0;background:var(--coral);transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;color:var(--paper);font-family:var(--m);font-weight:700;font-size:10px;}
+.how-pin span{transform:rotate(45deg);}
+@media(max-width:600px){.how-pin{left:0;width:18px;height:18px;font-size:9px;}}
+.how-coord{font-family:var(--m);font-size:10px;letter-spacing:.16em;color:var(--mid);margin-bottom:6px;}
+.how-t{font-family:var(--d);font-weight:300;font-size:clamp(22px,2.6vw,30px);line-height:1.15;letter-spacing:-.015em;}
+.how-t em{font-style:italic;}
+.how-d{margin-top:6px;font-size:14px;line-height:1.55;color:#5a544c;max-width:60ch;}
+.how-time{margin-top:8px;display:inline-block;font-family:var(--m);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--coral);background:var(--paper);padding:4px 10px;border:1px solid rgba(216,84,42,.4);}
+
+/* ============= CONTACT ============= */
+.cn-l{display:grid;grid-template-columns:1.4fr 1fr;gap:48px;align-items:flex-start;}
+@media(max-width:880px){.cn-l{grid-template-columns:1fr;}}
+.fg{margin-bottom:18px;}
+.fg label{display:block;font-family:var(--m);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--mid);margin-bottom:6px;}
+.fg label .r{color:var(--coral);}
+.fc{width:100%;border:none;border-bottom:1px solid rgba(14,26,36,.2);padding:9px 0;font-family:var(--s);font-size:15px;background:transparent;outline:none;transition:border-color .25s;color:var(--ink);}
+.fc:focus{border-bottom-color:var(--coral);}
+.fc::placeholder{color:#bbb;}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:24px;}
+@media(max-width:580px){.frow{grid-template-columns:1fr;}}
+.subm{margin-top:18px;background:var(--ink);color:var(--paper);border:none;padding:16px 26px;font-family:var(--m);font-size:11px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;display:inline-flex;align-items:center;gap:14px;transition:background .25s;}
+.subm:hover{background:var(--coral);}
+.cn-side h4{font-family:var(--m);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--mid);margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid rgba(14,26,36,.18);}
+.team{margin-bottom:24px;}
+.team .row{display:flex;justify-content:space-between;align-items:baseline;padding:12px 0;border-bottom:1px dashed rgba(14,26,36,.15);font-family:var(--d);font-size:18px;font-style:italic;}
+.team .row span{font-family:var(--m);font-style:normal;font-size:10px;letter-spacing:.14em;color:var(--mid);}
+.fees{padding:24px;background:var(--ink);color:var(--paper);}
+.fees h4{color:#7a8390;border-color:#1f3140;}
+.fees .row{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px dashed #1f3140;align-items:baseline;}
+.fees .row:last-of-type{border-bottom:none;}
+.fees .row span{font-size:13px;color:#7a8390;font-family:var(--m);letter-spacing:.06em;}
+.fees .row b{font-family:var(--d);font-weight:300;font-size:24px;color:#D4B896;}
+.fees p{margin-top:12px;font-size:11px;color:#7a8390;line-height:1.55;font-family:var(--d);font-style:italic;}
+
+footer{background:var(--ink);color:#7a8390;padding:24px clamp(20px,4vw,52px);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;font-family:var(--m);font-size:10px;letter-spacing:.14em;text-transform:uppercase;}
+footer b{color:var(--paper);font-weight:400;font-family:var(--d);font-style:italic;font-size:14px;letter-spacing:0;text-transform:none;}
+footer a{color:#7a8390;text-decoration:none;}
+footer a:hover{color:#D4B896;}
+
+/* reveal */
+.r-up{opacity:0;transform:translateY(24px);transition:opacity .9s ease,transform .9s ease;}
+.r-up.on{opacity:1;transform:none;}
+
+/* tweaks */
+#tweaks{position:fixed;bottom:18px;right:18px;background:var(--paper);border:1px solid var(--ink);padding:14px 18px;font-family:var(--m);font-size:11px;z-index:9999;max-width:240px;display:none;}
+#tweaks.on{display:block;}
+#tweaks h4{font-family:var(--d);font-style:italic;font-size:18px;font-weight:400;margin-bottom:14px;}
+#tweaks .row{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+#tweaks label{flex:1;letter-spacing:.14em;text-transform:uppercase;color:var(--mid);}
+#tweaks .swatch{width:18px;height:18px;cursor:pointer;border:1px solid rgba(0,0,0,.15);border-radius:50%;}
+#tweaks .swatch.on{outline:1.5px solid var(--ink);outline-offset:2px;}
+#tweaks .seg{display:flex;border:1px solid rgba(14,26,36,.2);}
+#tweaks .seg button{flex:1;border:none;background:transparent;padding:6px 10px;font-family:var(--m);font-size:10px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;color:var(--mid);}
+#tweaks .seg button.on{background:var(--ink);color:var(--paper);}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="brand"><div class="compass"></div><b>Mark Beaumont</b></div>
+  <nav class="links">
+    <a href="#about">01 About</a>
+    <a href="#twolives">02 Method</a>
+    <a href="#record">03 Record</a>
+    <a href="#speaking">04 Speaking</a>
+    <a href="#podcast">05 Podcast</a>
+    <a href="#contact">06 Contact</a>
+  </nav>
+  <span class="coords" id="coords">55.9533° N · 3.1883° W</span>
+</header>
+
+<aside class="rail">
+  <span>55.9533° N · 3.1883° W · EDINBURGH</span>
+  <span>★ THE WORLD · 18,000 MI</span>
+</aside>
+
+<main>
+
+<!-- HERO -->
+<section id="hero" data-screen-label="Hero">
+  <!-- world map svg backdrop -->
+  <div class="map-bg" aria-hidden="true">
+    <svg viewBox="0 0 1200 600" fill="none" stroke="#0E3A5C" stroke-width=".7" stroke-linejoin="round" stroke-linecap="round" preserveAspectRatio="xMidYMid slice">
+      <!-- abstract continents -->
+      <path d="M120 180 Q150 140 220 150 Q260 130 310 160 Q360 140 380 200 Q400 250 360 270 Q320 290 270 270 Q230 290 200 260 Q150 250 120 220 Z" />
+      <path d="M380 240 Q420 220 460 240 Q500 220 530 250 Q540 290 510 320 Q470 340 430 320 Q400 310 390 280 Z" />
+      <path d="M520 200 Q570 170 620 180 Q680 160 740 180 Q800 170 850 200 Q890 230 870 280 Q830 330 770 340 Q720 360 670 340 Q620 350 580 320 Q540 300 530 260 Q510 230 520 200 Z" />
+      <path d="M860 220 Q900 200 940 220 Q970 240 970 280 Q950 320 910 330 Q870 340 850 310 Q840 270 860 220 Z" />
+      <path d="M580 380 Q640 360 700 380 Q740 400 730 440 Q700 470 650 470 Q600 470 580 440 Q560 410 580 380 Z" />
+      <path d="M940 380 Q990 360 1040 380 Q1080 400 1070 440 Q1040 470 990 470 Q940 470 940 430 Z" />
+      <!-- gridlines / latitudes -->
+      <line x1="0" y1="150" x2="1200" y2="150" stroke-dasharray="2 6" opacity=".5"/>
+      <line x1="0" y1="300" x2="1200" y2="300" stroke-dasharray="2 6" opacity=".5"/>
+      <line x1="0" y1="450" x2="1200" y2="450" stroke-dasharray="2 6" opacity=".5"/>
+      <line x1="200" y1="0" x2="200" y2="600" stroke-dasharray="2 6" opacity=".5"/>
+      <line x1="600" y1="0" x2="600" y2="600" stroke-dasharray="2 6" opacity=".5"/>
+      <line x1="1000" y1="0" x2="1000" y2="600" stroke-dasharray="2 6" opacity=".5"/>
+    </svg>
+  </div>
+
+  <span class="pin p1"><span class="dot"></span><span class="lbl">Edinburgh</span></span>
+  <span class="pin s p2"><span class="dot"></span><span class="lbl">Atacama</span></span>
+  <span class="pin o p3"><span class="dot"></span><span class="lbl">Beijing</span></span>
+  <span class="pin p4"><span class="dot"></span><span class="lbl">Lisbon</span></span>
+
+  <div class="h-coords">◉ 55.9533° N · 3.1883° W — Available, MMXXVI</div>
+  <h1 class="h-name">Mark<br><em>Beaumont</em>.</h1>
+  <p class="h-tag">Endurance athlete, BBC broadcaster, author and investor — charting a method across two worlds.</p>
+
+  <div class="h-meta">
+    <div><b>Origin</b><span>Edinburgh</span></div>
+    <div><b>Records</b><span>Multiple Guinness</span></div>
+    <div><b>Practice</b><span>Sport · Speaking · Capital</span></div>
+    <div><b>Edition</b><span>VI / 2026</span></div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section class="ch" id="about" data-screen-label="About">
+  <div class="ch-grid">
+    <aside class="ch-tag">
+      <div class="lat">CH. 01 · 55.95° N</div>
+      <b>Profile</b>
+      <p>Biography, in brief. The subject and the work.</p>
+    </aside>
+    <div>
+      <h2 class="ch-h r-up">Rethink<br>what is <em>possible</em>.</h2>
+      <div class="ab-body r-up">
+        <p>Mark Beaumont is one of the world's greatest endurance athletes — <b class="k">multiple Guinness World Record holder</b>, BBC broadcaster, bestselling author, and impact investor. He circumnavigated the globe by bicycle in 78 days, redefining what is humanly possible.</p>
+        <p>Two practices, one method. Sport and business, expedition and boardroom — held together by quiet confidence, first-principles thinking, and uncompromising execution under pressure.</p>
+      </div>
+      <div class="ab-stats r-up">
+        <div class="st"><b>100+</b><span>Countries</span></div>
+        <div class="st"><b>18,000</b><span>Miles</span></div>
+        <div class="st"><b>200+</b><span>Keynotes</span></div>
+        <div class="st"><b>£2M+</b><span>Raised</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TWO LIVES -->
+<section class="ch" id="twolives" data-screen-label="Method">
+  <div class="ch-grid">
+    <aside class="ch-tag">
+      <div class="lat">CH. 02 · METHOD</div>
+      <b>Two worlds</b>
+      <p>Sport and business — two terrains, the same compass.</p>
+    </aside>
+    <div>
+      <h2 class="ch-h r-up">Two worlds.<br><em>One method</em>.</h2>
+      <div class="tl-grid" style="margin-top:32px;">
+        <article class="tl-card r-up">
+          <div class="tl-coord">◉ Side A · Sport · 55.9° N</div>
+          <h3 class="tl-h">One man.<br><em>One mission</em>.</h3>
+          <ul class="tl-list">
+            <li><b>i</b><span style="font-style:italic;">Building Teams</span><span>★</span></li>
+            <li><b>ii</b><span style="font-style:italic;">Creating Plans</span><span>★</span></li>
+            <li><b>iii</b><span style="font-style:italic;">Quiet Confidence</span><span>★</span></li>
+            <li><b>iv</b><span style="font-style:italic;">Execution</span><span>★</span></li>
+          </ul>
+        </article>
+        <article class="tl-card right r-up">
+          <div class="tl-coord">◉ Side B · Business · 51.5° N</div>
+          <h3 class="tl-h">Two worlds.<br><em>One method</em>.</h3>
+          <ul class="tl-list">
+            <li><b>i</b><span style="font-style:italic;">Finance &amp; Growth</span><span>★</span></li>
+            <li><b>ii</b><span style="font-style:italic;">Backing Business</span><span>★</span></li>
+            <li><b>iii</b><span style="font-style:italic;">First Principles</span><span>★</span></li>
+            <li><b>iv</b><span style="font-style:italic;">Long-term Capital</span><span>★</span></li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- RECORD -->
+<section class="ch" id="record" data-screen-label="Record">
+  <div class="ch-grid">
+    <aside class="ch-tag">
+      <div class="lat">CH. 03 · 2017</div>
+      <b>Around the world</b>
+      <p>Verified Guinness World Record. Solo, by bicycle.</p>
+    </aside>
+    <div>
+      <h2 class="rec-h r-up">Fastest<br><em>around</em><br>the world.</h2>
+      <div class="rec-line r-up">
+        <span><b>Solo</b> · by bicycle</span>
+        <span><b>Start</b> · Paris, 02.07.17</span>
+        <span><b>Distance</b> · 18,000 mi</span>
+        <span><b>Verified</b> · GWR</span>
+      </div>
+
+      <div class="route r-up">
+        <div class="legend"><span><i></i> Route</span><span><i class="r"></i> Major checkpoints</span></div>
+        <svg viewBox="0 0 1000 240" fill="none">
+          <!-- background grid -->
+          <g stroke="#1f3140" stroke-width=".5">
+            <line x1="0" y1="60" x2="1000" y2="60" stroke-dasharray="2 6"/>
+            <line x1="0" y1="120" x2="1000" y2="120" stroke-dasharray="2 6"/>
+            <line x1="0" y1="180" x2="1000" y2="180" stroke-dasharray="2 6"/>
+          </g>
+          <!-- continent outlines (abstract) -->
+          <g stroke="#1f3140" stroke-width="1" opacity=".7">
+            <path d="M40 80 Q90 60 140 90 Q190 70 220 110 Q210 150 160 160 Q100 150 60 130 Z"/>
+            <path d="M250 90 Q310 70 370 95 Q430 75 490 100 Q540 130 510 170 Q450 190 380 180 Q310 170 270 140 Z"/>
+            <path d="M540 90 Q620 70 700 95 Q780 75 870 100 Q930 130 900 170 Q830 190 750 180 Q670 180 600 160 Q560 130 540 90 Z"/>
+            <path d="M620 200 Q680 180 740 200 Q780 215 770 230 Q720 240 670 235 Z"/>
+          </g>
+          <!-- the route -->
+          <path d="M120 130 Q200 95 320 110 Q440 130 560 100 Q700 80 820 130 Q900 170 940 130" stroke="#D4B896" stroke-width="2" stroke-dasharray="0" fill="none" stroke-linecap="round"/>
+          <!-- ghost dotted return -->
+          <path d="M940 130 Q900 200 800 210 Q650 220 500 210 Q300 200 120 130" stroke="#D4B896" stroke-width="1.4" stroke-dasharray="3 5" fill="none" stroke-linecap="round" opacity=".55"/>
+          <!-- checkpoints -->
+          <g fill="#D8542A">
+            <circle cx="120" cy="130" r="5"/>
+            <circle cx="320" cy="110" r="5"/>
+            <circle cx="560" cy="100" r="5"/>
+            <circle cx="820" cy="130" r="5"/>
+            <circle cx="940" cy="130" r="5"/>
+          </g>
+          <g font-family="Space Mono,monospace" font-size="10" fill="#D4B896" letter-spacing="1.5">
+            <text x="120" y="155" text-anchor="middle">PARIS · D01</text>
+            <text x="320" y="135" text-anchor="middle">MOSCOW · D08</text>
+            <text x="560" y="90" text-anchor="middle">BEIJING · D24</text>
+            <text x="820" y="155" text-anchor="middle">PERTH · D45</text>
+            <text x="940" y="155" text-anchor="middle">LA · D60</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="rec-stats r-up">
+        <div class="st"><b>78</b><span>Days</span></div>
+        <div class="st"><b>14</b><span>Hours</span></div>
+        <div class="st"><b>40</b><span>Minutes</span></div>
+        <div class="st"><b>18,000</b><span>Miles</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SPEAKING -->
+<section class="ch" id="speaking" data-screen-label="Speaking">
+  <div class="ch-grid">
+    <aside class="ch-tag">
+      <div class="lat">CH. 04 · KEYNOTES</div>
+      <b>Speaking</b>
+      <p>Five briefs, tailored to your event &amp; audience.</p>
+    </aside>
+    <div>
+      <h2 class="ch-h r-up">Speaking,<br><em>charted</em>.</h2>
+      <div class="sp-feat r-up"><img src="../images/Slide 1.jpg" alt="Mark Beaumont speaking"></div>
+      <div class="sp-list r-up">
+        <a class="sp-row"><span class="sp-num">i.</span><span class="sp-coord">55.9° N</span><span class="sp-name"><em>Leadership</em></span><span class="sp-desc">Leading under extreme pressure — translated to every boardroom and team.</span><span class="sp-arr">→</span></a>
+        <a class="sp-row"><span class="sp-num">ii.</span><span class="sp-coord">51.5° N</span><span class="sp-name"><em>Resilience</em></span><span class="sp-desc">A masterclass in bouncing forward, not just back.</span><span class="sp-arr">→</span></a>
+        <a class="sp-row"><span class="sp-num">iii.</span><span class="sp-coord">40.7° N</span><span class="sp-name"><em>Innovation</em></span><span class="sp-desc">Breaking records requires creative systems thinking.</span><span class="sp-arr">→</span></a>
+        <a class="sp-row"><span class="sp-num">iv.</span><span class="sp-coord">35.6° N</span><span class="sp-name"><em>First Principles</em></span><span class="sp-desc">Strip away assumption. The methodology behind the impossible.</span><span class="sp-arr">→</span></a>
+        <a class="sp-row"><span class="sp-num">v.</span><span class="sp-coord">★ FLAG</span><span class="sp-name"><em>Rethink What's Possible</em></span><span class="sp-desc">The flagship — challenges audiences to expand belief.</span><span class="sp-arr">→</span></a>
+      </div>
+      <div class="trust r-up">
+        <b>◉ Booked by</b>
+        <span>Google <i>·</i> Deloitte <i>·</i> HSBC <i>·</i> PwC <i>·</i> Standard Life <i>·</i> Sky</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="ch" id="testimonials" data-screen-label="Reviews">
+  <div class="ch-grid">
+    <aside class="ch-tag">
+      <div class="lat">CH. 05 · POSTMARKS</div>
+      <b>Voices</b>
+      <p>Letters from clients, after the room.</p>
+    </aside>
+    <div>
+      <h2 class="ch-h r-up">What people<br><em>say</em>.</h2>
+      <div class="tt-grid r-up" style="margin-top:32px;">
+        <div class="tt-card"><div class="pinmark">◉ FINANCIAL SVCS · 51.5° N</div><p class="q">The room went silent — then erupted. Connected physical endurance to leadership in a way I've never seen.</p><div class="a">Chief People Officer</div></div>
+        <div class="tt-card"><div class="pinmark">◉ FTSE 100 · 51.5° N</div><p class="q">In a different league. Authentic, structured, transformative. We've booked him three times.</p><div class="a">Head of Events</div></div>
+        <div class="tt-card"><div class="pinmark">◉ PROF SVCS · 53.4° N</div><p class="q">Audience feedback was off the charts. You could feel the energy in the room shift.</p><div class="a">Managing Director</div></div>
+        <div class="tt-card"><div class="pinmark">◉ HEALTHCARE · 55.9° N</div><p class="q">Best speaker investment in five years. Immediate standing ovation.</p><div class="a">COO</div></div>
+        <div class="tt-card"><div class="pinmark">◉ TECHNOLOGY · 52.5° N</div><p class="q">Still talked about six months later. The highlight of our whole conference series.</p><div class="a">Event Director</div></div>
+        <div class="tt-card"><div class="pinmark">◉ CONSULTING · 40.7° N</div><p class="q">Genuinely moving and practically useful. A rare combination. The team left changed.</p><div class="a">VP Leadership</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PODCAST -->
+<section class="ch" id="podcast" data-screen-label="Podcast">
+  <div class="ch-grid">
+    <aside class="ch-tag">
+      <div class="lat">CH. 06 · BROADCAST</div>
+      <b>The Endurance Podcast</b>
+      <p>Conversations with the world's greatest.</p>
+    </aside>
+    <div>
+      <h2 class="ch-h r-up">Conversations<br>with the <em>greats</em>.</h2>
+      <div class="pd-l" style="margin-top:32px;">
+        <div class="r-up">
+          <p class="pd-body">— going deep on mindset, method, and the pursuit of extraordinary, with the world's greatest endurance athletes.</p>
+          <div class="pd-pl">
+            <a href="#">YouTube</a>
+            <a href="#">Spotify</a>
+            <a href="#">Apple</a>
+          </div>
+          <div class="pd-eps">
+            <a href="#" class="pd-ep"><span class="pd-n">EP. 14</span><span class="pd-t">Amy Ennion — Endurance Swimming Records</span><span class="pd-m">55:02</span><span class="pd-a">→</span></a>
+            <a href="#" class="pd-ep"><span class="pd-n">EP. 13</span><span class="pd-t">Rob Wainwright — Going the Extra Mile</span><span class="pd-m">46:47</span><span class="pd-a">→</span></a>
+            <a href="#" class="pd-ep"><span class="pd-n">EP. 12</span><span class="pd-t">Sarah Ruggins — LEJOGLE, Europe, the World?</span><span class="pd-m">63:15</span><span class="pd-a">→</span></a>
+          </div>
+        </div>
+        <div class="pd-art r-up">
+          <figure><img src="../images/Slide 4.JPG" alt="Endurance Podcast"><figcaption>◉ STUDIO · 2025</figcaption></figure>
+          <figure><img src="../images/Slide 5 (thumbail in podcast section).JPG" alt="Endurance Podcast"><figcaption>◉ ATACAMA · 2026</figcaption></figure>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW -->
+<section class="ch" id="how" data-screen-label="Process">
+  <div class="ch-grid">
+    <aside class="ch-tag">
+      <div class="lat">CH. 07 · ROUTE</div>
+      <b>Booking process</b>
+      <p>Four waypoints from enquiry to confirmed date.</p>
+    </aside>
+    <div>
+      <h2 class="how-h r-up">How it<br><em>works</em>.</h2>
+      <div class="how-l">
+        <div class="how-step r-up"><span class="how-pin"><span>i</span></span><div class="how-coord">◉ WAYPOINT 01</div><h3 class="how-t">Tell us about your <em>event</em></h3><p class="how-d">Date, location, audience size, topic focus — submit via the form below.</p><span class="how-time">3 minutes</span></div>
+        <div class="how-step r-up"><span class="how-pin"><span>ii</span></span><div class="how-coord">◉ WAYPOINT 02</div><h3 class="how-t">We confirm <em>availability</em></h3><p class="how-d">Deborah will be in touch within 48 hours to check the diary.</p><span class="how-time">48 hours</span></div>
+        <div class="how-step r-up"><span class="how-pin"><span>iii</span></span><div class="how-coord">◉ WAYPOINT 03</div><h3 class="how-t">Introductory <em>call</em></h3><p class="how-d">A short 20-minute call to confirm the fit is right for both sides.</p><span class="how-time">20 minutes</span></div>
+        <div class="how-step r-up"><span class="how-pin"><span>iv</span></span><div class="how-coord">◉ WAYPOINT 04 · ARRIVED</div><h3 class="how-t">Contract &amp; date <em>secured</em></h3><p class="how-d">Simple contract, date held in the diary, brief and prep begin.</p><span class="how-time">Date secured</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section class="ch" id="contact" data-screen-label="Contact">
+  <div class="ch-grid">
+    <aside class="ch-tag">
+      <div class="lat">CH. 08 · TRANSMIT</div>
+      <b>Send a signal</b>
+      <p>Direct enquiry to the team. 48hr response.</p>
+    </aside>
+    <div>
+      <h2 class="ch-h r-up">Contact<br><em>Mark</em>.</h2>
+      <div class="cn-l" style="margin-top:32px;">
+        <form class="r-up" onsubmit="return false;">
+          <div class="frow"><div class="fg"><label>01 / Name <span class="r">*</span></label><input class="fc" placeholder="Your name"></div><div class="fg"><label>02 / Organisation <span class="r">*</span></label><input class="fc" placeholder="Company"></div></div>
+          <div class="frow"><div class="fg"><label>03 / Event Date <span class="r">*</span></label><input class="fc" placeholder="Approximate"></div><div class="fg"><label>04 / Format <span class="r">*</span></label><select class="fc"><option>In-person UK</option><option>Europe</option><option>Virtual</option></select></div></div>
+          <div class="frow"><div class="fg"><label>05 / Audience Size <span class="r">*</span></label><select class="fc"><option>Under 100</option><option>100–500</option><option>500–1,000</option><option>1,000+</option></select></div><div class="fg"><label>06 / Sector</label><input class="fc" placeholder="e.g. Finance"></div></div>
+          <div class="fg"><label>07 / Topic</label><select class="fc"><option>Leadership</option><option>Resilience</option><option>Innovation</option><option>First Principles</option></select></div>
+          <div class="fg"><label>08 / Anything else?</label><textarea class="fc" rows="3" placeholder="Budget, theme, context..."></textarea></div>
+          <button class="subm">◉ Transmit enquiry  →</button>
+        </form>
+        <aside class="cn-side r-up">
+          <h4>◉ The team</h4>
+          <div class="team">
+            <div class="row">Deborah<span>Manager</span></div>
+            <div class="row">Yoyo<span>Research &amp; Marketing</span></div>
+            <div class="row">Ed<span>Partnerships</span></div>
+          </div>
+          <div class="fees">
+            <h4>◉ Speaking fees</h4>
+            <div class="row"><span>UK</span><b>£4.5–6k</b></div>
+            <div class="row"><span>International</span><b>£8–10k</b></div>
+            <p>Confirmed via contract. Fees vary by format and travel. Charity considered.</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <span><b>Mark Beaumont</b> · Cartographic · MMXXVI · 55.9533° N · 3.1883° W</span>
+  <a href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">↑ Top</a>
+</footer>
+
+<div id="tweaks">
+  <h4>Tweaks</h4>
+  <div class="row"><label>Pin colour</label>
+    <span class="swatch on" data-c="#D8542A" style="background:#D8542A"></span>
+    <span class="swatch" data-c="#0E3A5C" style="background:#0E3A5C"></span>
+    <span class="swatch" data-c="#3F4D2E" style="background:#3F4D2E"></span>
+    <span class="swatch" data-c="#7A1FA2" style="background:#7A1FA2"></span>
+  </div>
+  <div class="row"><label>Paper</label>
+    <div class="seg"><button class="on" data-paper="#F1ECE0">Vellum</button><button data-paper="#E5DFC8">Sand</button></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const els=document.querySelectorAll('.r-up');
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('on');}),{threshold:.12});
+  els.forEach(el=>io.observe(el));
+})();
+(function(){
+  const c=document.getElementById('coords');
+  const arr=['55.9533° N · 3.1883° W','40.7128° N · 74.0060° W','35.6762° N · 139.6503° E','-33.8688° S · 151.2093° E','51.5072° N · 0.1276° W'];
+  let i=0;setInterval(()=>{i=(i+1)%arr.length;c.textContent=arr[i];},3500);
+})();
+(function(){
+  const p=document.getElementById('tweaks');
+  window.addEventListener('message',e=>{const d=e.data||{};if(d.type==='__activate_edit_mode')p.classList.add('on');if(d.type==='__deactivate_edit_mode')p.classList.remove('on');});
+  window.parent.postMessage({type:'__edit_mode_available'},'*');
+  p.querySelectorAll('.swatch').forEach(s=>s.addEventListener('click',()=>{p.querySelectorAll('.swatch').forEach(x=>x.classList.remove('on'));s.classList.add('on');document.documentElement.style.setProperty('--coral',s.dataset.c);}));
+  p.querySelectorAll('.seg').forEach(seg=>seg.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{seg.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');if(b.dataset.paper)document.documentElement.style.setProperty('--paper',b.dataset.paper);})));
+})();
+</script>
+</body>
+</html>
